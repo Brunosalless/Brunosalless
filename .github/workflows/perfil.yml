@@ -1,0 +1,38 @@
+name: Atualizar imagens do perfil
+
+# Gera o painel de projetos e o Space Shooter das contribuições
+# e publica no branch "output". Roda todo dia e a cada push na main.
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar imagens
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/space_shooter.py "${{ github.repository_owner }}" dist/space-shooter.svg
+          python3 scripts/projetos.py dist/projetos.svg
+
+      - name: Publicar no branch output
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist
+          git init -q -b output
+          git config user.name "Bruno Salles"
+          git config user.email "169819111+Brunosalless@users.noreply.github.com"
+          git add .
+          git commit -q -m "Atualiza imagens do perfil"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" output
